@@ -316,7 +316,7 @@ function startAutoSyncLoop() {
     if (document.visibilityState === 'visible' && navigator.onLine && syncCfg.token) {
       syncNow({ pushAfterMerge: false, silent: true });
     }
-  }, 20000);
+  }, 3000);
 }
 
 function setSyncUI(status, detail) {
@@ -347,14 +347,21 @@ function setSyncUI(status, detail) {
 }
 
 async function gistFetch(url, options = {}) {
-  const res = await fetch(url, {
+  const method = (options.method || 'GET').toUpperCase();
+  const finalUrl = method === 'GET'
+    ? `${url}${url.includes('?') ? '&' : '?'}_ts=${Date.now()}`
+    : url;
+  const headers = {
+    Authorization: `Bearer ${syncCfg.token}`,
+    Accept: 'application/vnd.github+json',
+    ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+    ...(options.headers || {})
+  };
+  const res = await fetch(finalUrl, {
     ...options,
-    headers: {
-      Authorization: `Bearer ${syncCfg.token}`,
-      Accept: 'application/vnd.github+json',
-      'Content-Type': 'application/json',
-      ...(options.headers || {})
-    }
+    method,
+    cache: 'no-store',
+    headers
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
@@ -419,7 +426,12 @@ async function syncNow({ pushAfterMerge = true, silent = false } = {}) {
   if (!silent) setSyncUI('syncing', { title: 'Syncing…', sub: 'Auto-syncing with private GitHub Gist' });
   try {
     const g = await findOrCreateGist();
-    const rawContent = g.files?.[GIST_FILENAME]?.content;
+    const fileObj = g.files?.[GIST_FILENAME];
+    let rawContent = fileObj?.content;
+    if (fileObj?.truncated && fileObj?.raw_url) {
+      const r = await fetch(`${fileObj.raw_url}?_ts=${Date.now()}`, { cache: 'no-store' });
+      if (r.ok) rawContent = await r.text();
+    }
     const beforeStr = JSON.stringify({ c: state.checks, x: state.customChemChapters, p: state.physicsStartDate });
     let remoteDiffers = false;
     if (rawContent) {
@@ -435,15 +447,17 @@ async function syncNow({ pushAfterMerge = true, silent = false } = {}) {
       }
     }
     if (pushAfterMerge || remoteDiffers) {
+      const bodyStr = JSON.stringify({
+        files: { [GIST_FILENAME]: { content: JSON.stringify(state) } }
+      });
       await gistFetch(`https://api.github.com/gists/${syncCfg.gistId}`, {
         method: 'PATCH',
-        body: JSON.stringify({
-          files: { [GIST_FILENAME]: { content: JSON.stringify(state) } }
-        })
+        keepalive: bodyStr.length < 60000,
+        body: bodyStr
       });
     }
-    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    setSyncUI('synced', { title: 'Synced', sub: `Auto-sync on · last synced ${time}` });
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    setSyncUI('synced', { title: 'Live sync on', sub: `Last synced ${time}` });
   } catch (err) {
     setSyncUI('error', { title: 'Sync issue', sub: `Check token/gist scope (${err.message}). Local ticks are safe.` });
   } finally {
@@ -458,8 +472,8 @@ async function syncNow({ pushAfterMerge = true, silent = false } = {}) {
 function schedulePush() {
   if (!syncCfg.token) return;
   clearTimeout(pushTimer);
-  setSyncUI('syncing', { title: 'Syncing…', sub: 'Auto-saving tick to cloud' });
-  pushTimer = setTimeout(() => { syncNow({ pushAfterMerge: true }); }, 350);
+  setSyncUI('syncing', { title: 'Syncing…', sub: 'Uploading tick…' });
+  pushTimer = setTimeout(() => { syncNow({ pushAfterMerge: true }); }, 150);
 }
 
 function isChecked(id) {
@@ -858,7 +872,7 @@ window.addEventListener('storage', (e) => {
   if (e.key === STORAGE_KEY && e.newValue) {
     try {
       state = normalizeState(JSON.parse(e.newValue));
-      renderAll();
+      renderAllPreservingUI();
     } catch (_) {}
   }
 });
