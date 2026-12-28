@@ -293,6 +293,8 @@ let state = loadState();
 let syncCfg = loadSyncCfg();
 let pushTimer = null;
 let syncInFlight = false;
+let pendingPush = false;
+let autoSyncTimer = null;
 
 function saveLocal() {
   try {
@@ -305,6 +307,16 @@ function saveSyncCfg() {
     if (syncCfg.token) localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg));
     else localStorage.removeItem(SYNC_KEY);
   } catch (_) {}
+}
+
+function startAutoSyncLoop() {
+  clearInterval(autoSyncTimer);
+  if (!syncCfg.token) return;
+  autoSyncTimer = setInterval(() => {
+    if (document.visibilityState === 'visible' && navigator.onLine && syncCfg.token) {
+      syncNow({ pushAfterMerge: false, silent: true });
+    }
+  }, 20000);
 }
 
 function setSyncUI(status, detail) {
@@ -325,7 +337,7 @@ function setSyncUI(status, detail) {
   sub.textContent = detail.sub;
   if (foot) {
     foot.innerHTML = syncCfg.token
-      ? `Cloud sync active (${esc(detail.title)}). Manage in <strong>•••</strong>.`
+      ? `Auto-sync on · ${esc(detail.title)}`
       : 'Ticks save automatically on this device. Open <strong>•••</strong> to sync across mobile and desktop.';
   }
   const connected = Boolean(syncCfg.token);
@@ -357,7 +369,7 @@ async function findOrCreateGist() {
       syncCfg.gistId = '';
     }
   }
-  const list = await gistFetch('https://api.github.com/gists?per_page=50');
+  const list = await gistFetch('https://api.github.com/gists?per_page=100');
   const found = list.find((g) => g.files && g.files[GIST_FILENAME]);
   if (found) {
     syncCfg.gistId = found.id;
@@ -377,21 +389,52 @@ async function findOrCreateGist() {
   return created;
 }
 
-async function syncNow({ pushAfterMerge = true } = {}) {
-  if (!syncCfg.token || syncInFlight) return;
+function renderAllPreservingUI() {
+  const openDiscs = Array.from(document.querySelectorAll('details.disclosure')).map((d) => d.open);
+  const openDays = Array.from(document.querySelectorAll('.day-details:not([hidden])')).map((d) => d.id);
+  renderAll();
+  document.querySelectorAll('details.disclosure').forEach((d, idx) => {
+    if (idx < openDiscs.length) d.open = openDiscs[idx];
+  });
+  openDays.forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.removeAttribute('hidden');
+    const btn = document.querySelector(`[data-toggle-day="${id}"]`);
+    if (btn) {
+      btn.setAttribute('aria-expanded', 'true');
+      const chev = btn.querySelector('.disc-chevron');
+      if (chev) chev.style.transform = 'rotate(90deg)';
+    }
+  });
+}
+
+async function syncNow({ pushAfterMerge = true, silent = false } = {}) {
+  if (!syncCfg.token) return;
+  if (syncInFlight) {
+    if (pushAfterMerge) pendingPush = true;
+    return;
+  }
   syncInFlight = true;
-  setSyncUI('syncing', { title: 'Syncing…', sub: 'Connecting to private GitHub Gist' });
+  if (!silent) setSyncUI('syncing', { title: 'Syncing…', sub: 'Auto-syncing with private GitHub Gist' });
   try {
     const g = await findOrCreateGist();
     const rawContent = g.files?.[GIST_FILENAME]?.content;
+    const beforeStr = JSON.stringify({ c: state.checks, x: state.customChemChapters, p: state.physicsStartDate });
+    let remoteDiffers = false;
     if (rawContent) {
       const remote = normalizeState(JSON.parse(rawContent));
-      state = mergeStates(state, remote);
-      saveLocal();
-      renderAll();
-      selectTab(state.activeTab);
+      const merged = mergeStates(state, remote);
+      const afterStr = JSON.stringify({ c: merged.checks, x: merged.customChemChapters, p: merged.physicsStartDate });
+      const remoteStr = JSON.stringify({ c: remote.checks, x: remote.customChemChapters, p: remote.physicsStartDate });
+      remoteDiffers = afterStr !== remoteStr;
+      state = merged;
+      if (afterStr !== beforeStr) {
+        saveLocal();
+        renderAllPreservingUI();
+      }
     }
-    if (pushAfterMerge) {
+    if (pushAfterMerge || remoteDiffers) {
       await gistFetch(`https://api.github.com/gists/${syncCfg.gistId}`, {
         method: 'PATCH',
         body: JSON.stringify({
@@ -400,19 +443,23 @@ async function syncNow({ pushAfterMerge = true } = {}) {
       });
     }
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    setSyncUI('synced', { title: 'Synced', sub: `Last synced at ${time}` });
+    setSyncUI('synced', { title: 'Synced', sub: `Auto-sync on · last synced ${time}` });
   } catch (err) {
     setSyncUI('error', { title: 'Sync issue', sub: `Check token/gist scope (${err.message}). Local ticks are safe.` });
   } finally {
     syncInFlight = false;
+    if (pendingPush) {
+      pendingPush = false;
+      syncNow({ pushAfterMerge: true });
+    }
   }
 }
 
 function schedulePush() {
   if (!syncCfg.token) return;
   clearTimeout(pushTimer);
-  setSyncUI('syncing', { title: 'Saving…', sub: 'Will sync to cloud shortly' });
-  pushTimer = setTimeout(() => { syncNow({ pushAfterMerge: true }); }, 700);
+  setSyncUI('syncing', { title: 'Syncing…', sub: 'Auto-saving tick to cloud' });
+  pushTimer = setTimeout(() => { syncNow({ pushAfterMerge: true }); }, 350);
 }
 
 function isChecked(id) {
@@ -816,11 +863,17 @@ window.addEventListener('storage', (e) => {
   }
 });
 
-/* Pull cloud updates when returning to the tab / phone app */
+/* Pull cloud updates when returning to the tab / phone app / coming back online */
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && syncCfg.token) {
-    syncNow({ pushAfterMerge: false });
+    syncNow({ pushAfterMerge: false, silent: true });
   }
+});
+window.addEventListener('focus', () => {
+  if (syncCfg.token) syncNow({ pushAfterMerge: false, silent: true });
+});
+window.addEventListener('online', () => {
+  if (syncCfg.token) syncNow({ pushAfterMerge: true, silent: false });
 });
 
 /* ---------- Timer ---------- */
@@ -863,19 +916,32 @@ const resetDlg = document.getElementById('resetDialog');
 document.getElementById('openMoreBtn').addEventListener('click', () => moreDlg.showModal());
 document.getElementById('openResetBtn').addEventListener('click', () => { moreDlg.close(); resetDlg.showModal(); });
 
-document.getElementById('connectSyncBtn').addEventListener('click', () => {
-  const val = document.getElementById('gistTokenInput').value.trim();
-  if (!val) return;
-  syncCfg = { token: val, gistId: '' };
+function connectToken(val) {
+  const token = val.trim();
+  if (!token) return;
+  syncCfg = { token, gistId: '' };
   saveSyncCfg();
   document.getElementById('gistTokenInput').value = '';
+  startAutoSyncLoop();
   syncNow({ pushAfterMerge: true });
+}
+
+document.getElementById('connectSyncBtn').addEventListener('click', () => {
+  connectToken(document.getElementById('gistTokenInput').value);
+});
+
+document.getElementById('gistTokenInput').addEventListener('paste', () => {
+  setTimeout(() => {
+    const val = document.getElementById('gistTokenInput').value.trim();
+    if (/^(ghp_|github_pat_)/.test(val)) connectToken(val);
+  }, 60);
 });
 
 document.getElementById('syncNowBtn').addEventListener('click', () => syncNow({ pushAfterMerge: true }));
 
 document.getElementById('disconnectSyncBtn').addEventListener('click', () => {
   clearTimeout(pushTimer);
+  clearInterval(autoSyncTimer);
   syncCfg = { token: '', gistId: '' };
   saveSyncCfg();
   setSyncUI('local', { title: 'Saved locally on this device', sub: 'Cloud sync disconnected' });
@@ -1044,7 +1110,8 @@ renderAll();
 selectTab(state.activeTab);
 
 if (syncCfg.token) {
-  setSyncUI('syncing', { title: 'Syncing…', sub: 'Loading latest ticks' });
+  setSyncUI('syncing', { title: 'Syncing…', sub: 'Auto-sync enabled' });
+  startAutoSyncLoop();
   syncNow({ pushAfterMerge: false });
 } else {
   setSyncUI('local', { title: 'Saved locally on this device', sub: 'Instant auto-save & cross-tab sync enabled' });
