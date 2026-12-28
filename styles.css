@@ -96,6 +96,10 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+[hidden]:not([hidden="until-found"]) {
+  display: none !important;
+}
+
 html {
   font-family: var(--font);
   background: var(--bg);
@@ -455,6 +459,13 @@ code {
   white-space: nowrap;
 }
 .text-btn:hover { text-decoration: underline; }
+
+.inline-link {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 500;
+}
+.inline-link:hover { text-decoration: underline; }
 
 .subview {
   display: flex;
