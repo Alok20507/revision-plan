@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="JEE Plan">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script>
+    try {
+      const saved = localStorage.getItem('jee-color-scheme');
+      if (saved === 'light' || saved === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch (_) {}
+  </script>
+  <title>JEE Mains Revision Plan</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="wordmark" data-jump-tab="tab-overview">JEE Mains</button>
+
+      <nav class="main-nav" aria-label="Subjects">
+        <div class="segmented" role="tablist" focusgroup="tablist nomemory" aria-label="Subjects">
+          <button type="button" role="tab" id="tab-overview" aria-selected="true" focusgroupstart>Overview</button>
+          <button type="button" role="tab" id="tab-maths" aria-selected="false">Maths</button>
+          <button type="button" role="tab" id="tab-chemistry" aria-selected="false">Chemistry</button>
+          <button type="button" role="tab" id="tab-physics" aria-selected="false">Physics</button>
+        </div>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="openTimerBtn" aria-label="Timer" title="Practice & Mock Timer">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="13" r="8"></circle>
+            <path d="M12 9v4l2.5 2"></path>
+            <path d="M9.5 2.5h5"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="Toggle theme" title="Toggle light or dark mode">
+          <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"></path>
+          </svg>
+          <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn sync-trigger" id="openMoreBtn" aria-label="Sync and options" title="Sync & options">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.7"></circle>
+            <circle cx="12" cy="12" r="1.7"></circle>
+            <circle cx="19" cy="12" r="1.7"></circle>
+          </svg>
+          <span class="sync-dot" id="syncDot" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- OVERVIEW -->
+    <section class="tab-panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0">
+      <div class="panel-inner">
+        <div class="page-head">
+          <div>
+            <p class="caption" id="todayDateLabel">Dec 28, 2026</p>
+            <h1>Revision Plan</h1>
+          </div>
+          <span class="done-badge" id="ov-all-done" hidden>All Done ✓</span>
+        </div>
+
+        <div class="group-list" role="list">
+          <button type="button" class="subject-row" data-jump-tab="tab-maths" role="listitem">
+            <div class="subject-row-left">
+              <span class="dot dot-maths" aria-hidden="true"></span>
+              <div>
+                <div class="row-title">Maths</div>
+                <div class="row-sub">Blocks 1–5 · Dec 26 – Jan 17 · 12 Questions in 2 hrs</div>
+              </div>
+            </div>
+            <div class="subject-row-right">
+              <span class="check-pill" id="ov-maths-tick" hidden aria-label="Completed">✓</span>
+              <span class="chevron" aria-hidden="true">›</span>
+            </div>
+          </button>
+
+          <button type="button" class="subject-row" data-jump-tab="tab-chemistry" role="listitem">
+            <div class="subject-row-left">
+              <span class="dot dot-chem" aria-hidden="true"></span>
+              <div>
+                <div class="row-title">Organic Chemistry</div>
+                <div class="row-sub">Booty → NCERT → DPP + PKD · Mock test ladder</div>
+              </div>
+            </div>
+            <div class="subject-row-right">
+              <span class="check-pill" id="ov-chem-tick" hidden aria-label="Completed">✓</span>
+              <span class="chevron" aria-hidden="true">›</span>
+            </div>
+          </button>
+
+          <button type="button" class="subject-row" data-jump-tab="tab-physics" role="listitem">
+            <div class="subject-row-left">
+              <span class="dot dot-phys" aria-hidden="true"></span>
+              <div>
+                <div class="row-title">Physics</div>
+                <div class="row-sub">20-day sprint · 4 phases</div>
+              </div>
+            </div>
+            <div class="subject-row-right">
+              <span class="check-pill" id="ov-phys-tick" hidden aria-label="Completed">✓</span>
+              <span class="chevron" aria-hidden="true">›</span>
+            </div>
+          </button>
+        </div>
+
+        <section class="section">
+          <h2 class="section-label">Today</h2>
+          <div class="group-list" id="todayFocusList"></div>
+        </section>
+
+        <p class="sync-footnote" id="syncFootnote">Ticks save automatically on this device. Open <strong>•••</strong> to sync across mobile and desktop.</p>
+      </div>
+    </section>
+
+    <!-- MATHS -->
+    <section class="tab-panel" role="tabpanel" id="panel-maths" aria-labelledby="tab-maths" hidden="until-found">
+      <div class="panel-inner">
+        <div class="page-head">
+          <div>
+            <p class="caption">12 Questions · 2 hrs (1.5 hrs attempt + 0.5 hrs discussion) · 3 mocks / week</p>
+            <h1>Maths</h1>
+          </div>
+          <span class="done-badge" id="mathsDoneBadge" hidden>✓</span>
+        </div>
+
+        <div class="subbar">
+          <div class="sub-pills" id="mathsViewTabs" role="group" aria-label="Maths views">
+            <button type="button" class="sub-pill is-active" data-maths-view="chapters">Chapters</button>
+            <button type="button" class="sub-pill" data-maths-view="schedule">Schedule</button>
+            <button type="button" class="sub-pill" data-maths-view="screenshot">Screenshot</button>
+          </div>
+          <button type="button" class="text-btn" data-lightbox-id="maths-plan">View image</button>
+        </div>
+
+        <div id="maths-view-chapters" class="subview">
+          <div class="stack" id="mathsBlocksContainer"></div>
+        </div>
+
+        <div id="maths-view-schedule" class="subview" hidden>
+          <p class="quiet-note">Break Dec 19–26 leads into Block 1 &amp; Block 2. Block 4 runs on Jan 8, 9, 11. Block 5 runs on Jan 12, 13, 14. Full Mix Mock runs on Jan 15, 16, 17.</p>
+          <div class="group-list" id="mathsTimelineContainer"></div>
+        </div>
+
+        <div id="maths-view-screenshot" class="subview" hidden>
+          <figure class="clean-figure" data-lightbox-id="maths-plan" tabindex="0" role="button" aria-label="Zoom Maths screenshot">
+            <img src="assets/maths-plan.webp" alt="Original Maths revision plan screenshot" loading="lazy">
+            <figcaption>Maths.png — tap to zoom full screen</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ORGANIC CHEMISTRY -->
+    <section class="tab-panel" role="tabpanel" id="panel-chemistry" aria-labelledby="tab-chemistry" hidden="until-found">
+      <div class="panel-inner">
+        <div class="page-head">
+          <div>
+            <p class="caption">1. Booty (Summary) → 2. NCERT → 3. DPP + PKD</p>
+            <h1>Organic Chemistry</h1>
+          </div>
+          <span class="done-badge" id="chemDoneBadge" hidden>✓</span>
+        </div>
+
+        <div class="subbar">
+          <div class="sub-pills" id="chemViewTabs" role="group" aria-label="Chemistry views">
+            <button type="button" class="sub-pill is-active" data-chem-view="revision">Revision</button>
+            <button type="button" class="sub-pill" data-chem-view="mocks">Mocks</button>
+            <button type="button" class="sub-pill" data-chem-view="screenshots">Screenshots</button>
+          </div>
+          <button type="button" class="text-btn" id="chemQuickShotBtn" data-lightbox-id="chem-revision">View image</button>
+        </div>
+
+        <div id="chem-view-revision" class="subview">
+          <p class="quiet-note">Complete all 3 steps for each chapter. Add any extra chapter below.</p>
+          <div class="table-surface">
+            <table class="minimal-table">
+              <thead>
+                <tr>
+                  <th>Chapter</th>
+                  <th class="center">Booty</th>
+                  <th class="center">NCERT</th>
+                  <th class="center">DPP+PKD</th>
+                </tr>
+              </thead>
+              <tbody id="chemChaptersBody"></tbody>
+            </table>
+          </div>
+          <form class="add-row" id="addChemChapterForm">
+            <input type="text" id="newChemChapterInput" placeholder="Add a chapter…" maxlength="80" aria-label="Add chapter">
+            <button type="submit" class="subtle-btn">Add</button>
+          </form>
+        </div>
+
+        <div id="chem-view-mocks" class="subview" hidden>
+          <p class="quiet-note">15 Dec: Topic-wise (4–5) → 1 Jan: Every 2 days (6–7) → 13 Jan: Daily (10).</p>
+          <div class="stack" id="chemMocksContainer"></div>
+        </div>
+
+        <div id="chem-view-screenshots" class="subview" hidden>
+          <div class="photo-pair">
+            <figure class="clean-figure contain-dark" data-lightbox-id="chem-revision" tabindex="0" role="button" aria-label="Zoom Chemistry revision screenshot">
+              <img src="assets/chemistry-revision.webp" alt="Chemistry Revision screenshot: Booty (Summary), NCERT, DPP + PKD" loading="lazy">
+              <figcaption>Revision Method — tap to zoom</figcaption>
+            </figure>
+            <figure class="clean-figure contain-dark" data-lightbox-id="chem-mocks" tabindex="0" role="button" aria-label="Zoom Chemistry mock schedule screenshot">
+              <img src="assets/chemistry-mocks.webp" alt="Chemistry Mock Test Schedule screenshot" loading="lazy">
+              <figcaption>Mock Test Schedule — tap to zoom</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHYSICS -->
+    <section class="tab-panel" role="tabpanel" id="panel-physics" aria-labelledby="tab-physics" hidden="until-found">
+      <div class="panel-inner">
+        <div class="page-head">
+          <div>
+            <p class="caption" id="physicsRangeLabel">20-Day Plan · Dec 28 – Jan 16</p>
+            <h1>Physics</h1>
+          </div>
+          <span class="done-badge" id="physDoneBadge" hidden>✓</span>
+        </div>
+
+        <div class="subbar">
+          <div class="sub-pills" id="physViewTabs" role="group" aria-label="Physics views">
+            <button type="button" class="sub-pill is-active" data-phys-view="plan">20-Day Plan</button>
+            <button type="button" class="sub-pill" data-phys-view="roadmap">Roadmap</button>
+            <button type="button" class="sub-pill" data-phys-view="screenshots">Screenshots</button>
+          </div>
+          <label class="date-inline">
+            <span>Start</span>
+            <input type="date" id="physicsStartDate" value="2026-12-28">
+          </label>
+        </div>
+
+        <div id="phys-view-plan" class="subview">
+          <div class="stack" id="physicsPhasesContainer"></div>
+          <p class="quiet-note">Slides 11/12 &amp; 12/12 were not in your folder, so Days 18–20 follow the Phase 4 summary from Slide 6/12. Tap any day to view its topics.</p>
+        </div>
+
+        <div id="phys-view-roadmap" class="subview" hidden>
+          <div class="group-list" id="physicsRoadmapList"></div>
+        </div>
+
+        <div id="phys-view-screenshots" class="subview" hidden>
+          <p class="quiet-note">All 7 slides in order. Slide 9/12 includes 3 angles so nothing hidden by the instructor is lost.</p>
+          <div class="photo-grid" id="physicsGallery"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- LIGHTBOX -->
+  <dialog id="lightboxDialog" class="lightbox" closedby="any" aria-labelledby="lightboxTitle">
+    <div class="lightbox-wrap">
+      <div class="lightbox-bar">
+        <span id="lightboxTitle" class="lightbox-title">Screenshot</span>
+        <div class="lightbox-actions">
+          <button type="button" class="text-btn" id="lbZoomToggle">Zoom</button>
+          <button type="button" class="icon-btn" id="lbPrev" aria-label="Previous">‹</button>
+          <button type="button" class="icon-btn" id="lbNext" aria-label="Next">›</button>
+          <form method="dialog">
+            <button type="submit" class="icon-btn" aria-label="Close">✕</button>
+          </form>
+        </div>
+      </div>
+      <div class="lightbox-stage" id="lightboxStage">
+        <img id="lightboxImg" src="" alt="">
+      </div>
+      <p id="lightboxCaption" class="lightbox-caption"></p>
+    </div>
+  </dialog>
+
+  <!-- TIMER -->
+  <dialog id="timerDialog" class="sheet" closedby="any" aria-labelledby="timerTitle">
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <h3 id="timerTitle">Timer</h3>
+        <form method="dialog">
+          <button type="submit" class="icon-btn" aria-label="Close">✕</button>
+        </form>
+      </div>
+      <div class="timer-readout" id="timerDisplay">90:00</div>
+      <p class="caption center" id="timerModeLabel">Maths Attempt</p>
+      <div class="preset-row">
+        <button type="button" class="chip-btn is-active" data-timer-min="90" data-timer-label="Maths Attempt">90m</button>
+        <button type="button" class="chip-btn" data-timer-min="30" data-timer-label="Discussion">30m</button>
+        <button type="button" class="chip-btn" data-timer-min="60" data-timer-label="Sectional Mock">60m</button>
+        <button type="button" class="chip-btn" data-timer-min="180" data-timer-label="Full Mock">180m</button>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="subtle-btn" id="timerResetBtn">Reset</button>
+        <button type="button" class="primary-btn" id="timerStartPauseBtn">Start</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- SYNC & OPTIONS -->
+  <dialog id="moreDialog" class="sheet sheet-wide" closedby="any" aria-labelledby="moreTitle">
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <h3 id="moreTitle">Sync &amp; Storage</h3>
+        <form method="dialog">
+          <button type="submit" class="icon-btn" aria-label="Close">✕</button>
+        </form>
+      </div>
+
+      <div class="sync-status-box">
+        <span class="sync-status-text" id="syncStatusText">Saved locally on this device</span>
+        <span class="sync-status-sub" id="syncStatusSub">Instant auto-save &amp; cross-tab sync enabled</span>
+      </div>
+
+      <div class="sync-section">
+        <label class="field-label" for="gistTokenInput">GitHub Gist Sync (optional — syncs phone &amp; desktop)</label>
+        <p class="quiet-note">Paste a GitHub personal access token with only the <code>gist</code> scope. It stays in your browser and auto-finds or creates a private gist.</p>
+        <div class="sync-form-row">
+          <input type="password" id="gistTokenInput" placeholder="ghp_… or github_pat_…" autocomplete="off" spellcheck="false">
+          <button type="button" class="primary-btn btn-compact" id="connectSyncBtn">Connect</button>
+        </div>
+        <div class="sync-connected-row" id="syncConnectedActions" hidden>
+          <button type="button" class="subtle-btn" id="syncNowBtn">Sync now</button>
+          <button type="button" class="subtle-btn danger-text" id="disconnectSyncBtn">Disconnect</button>
+        </div>
+      </div>
+
+      <div class="menu-list">
+        <button type="button" class="menu-item" id="exportBtn">Export backup (JSON)</button>
+        <button type="button" class="menu-item" id="importBtn">Import backup (JSON)</button>
+        <button type="button" class="menu-item is-danger" id="openResetBtn">Reset all ticks</button>
+      </div>
+      <input type="file" id="importFileInput" accept="application/json" hidden>
+    </div>
+  </dialog>
+
+  <!-- RESET CONFIRM -->
+  <dialog id="resetDialog" class="sheet" closedby="any" aria-labelledby="resetTitle">
+    <div class="sheet-body">
+      <h3 id="resetTitle">Reset all ticks?</h3>
+      <p class="quiet-note">This clears all checked items, custom chapters, and resets the Physics start date.</p>
+      <div class="sheet-actions">
+        <form method="dialog">
+          <button type="submit" class="subtle-btn">Cancel</button>
+        </form>
+        <button type="button" class="danger-btn" id="confirmResetBtn">Reset</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
